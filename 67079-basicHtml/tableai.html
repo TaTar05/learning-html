@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>รายชื่อนักศึกษา 20 คน</title>
+  <style>
+    :root{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial;}
+    body{max-width:1100px;margin:28px auto;padding:20px;background:#f7fafc;color:#0f172a}
+    h1{font-size:1.6rem;margin-bottom:8px}
+    p{margin-top:0;color:#334155}
+    table{width:100%;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(2,6,23,0.06)}
+    th,td{padding:10px 12px;border-bottom:1px solid #eef2f7;text-align:left;font-size:0.95rem}
+    thead th{background:#0ea5a4;color:#fff;font-weight:600}
+    tfoot td{background:#f8fafc}
+    .controls{display:flex;gap:8px;margin:12px 0 18px}
+    input[type=text]{padding:8px;border-radius:6px;border:1px solid #d1d5db}
+    button{padding:8px 12px;border-radius:8px;border:0;background:#0ea5a4;color:#012;cursor:pointer}
+    button.ghost{background:#e2e8f0;color:#0f172a}
+    .small{font-size:0.85rem;padding:6px 8px}
+    .actions button{margin-right:6px}
+    .note{font-size:0.85rem;color:#6b7280}
+    @media (max-width:900px){table,thead,tbody,th,td,tr{display:block}thead{display:none}td{border-bottom:1px solid #e6eef7;padding:10px}td[data-label]:before{content:attr(data-label) ": ";font-weight:600;display:inline-block;width:110px}}
+  </style>
+</head>
+<body>
+  <h1>ไฟล์เก็บข้อมูลนักศึกษา (20 คน)</h1>
+  <p class="note">ตารางตัวอย่างมี 20 แถว — แก้ไขข้อมูลได้ และสามารถดาวน์โหลดเป็น CSV/JSON ได้</p>
+
+  <div class="controls">
+    <input id="search" type="text" placeholder="ค้นหาชื่อ, รหัสนักศึกษา, สาขา..." />
+    <button id="add" class="small">เพิ่มแถวใหม่</button>
+    <button id="exportCsv" class="small ghost">ดาวน์โหลด CSV</button>
+    <button id="exportJson" class="small ghost">ดาวน์โหลด JSON</button>
+  </div>
+
+  <table id="studentsTable">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>รหัสนักศึกษา</th>
+        <th>ชื่อ - นามสกุล</th>
+        <th>อายุ</th>
+        <th>ชั้นปี</th>
+        <th>คณะ</th>
+        <th>สาขา</th>
+        <th>อีเมล</th>
+        <th>เบอร์โทร</th>
+        <th>การกระทำ</th>
+      </tr>
+    </thead>
+    <tbody>
+<!-- Pre-filled 20 sample students -->
+</tbody>
+  </table>
+
+  <script>
+    const sample = [];
+    for(let i=1;i<=20;i++){
+      const id = 'S' + String(i).padStart(3,'0');
+      sample.push({
+        no:i,
+        studentId:id,
+        name:`ชื่อนักศึกษา ${i}`,
+        age:18 + (i%5),
+        year:1 + (i%4),
+        faculty: ['วิทยาศาสตร์','วิศวกรรมศาสตร์','บริหารธุรกิจ','ศึกษาศาสตร์'][i%4],
+        major: ['คอมพิวเตอร์','ไฟฟ้า','การตลาด','ประถมศึกษา'][i%4],
+        email:`student${i}@example.com`,
+        phone:`09${String(60000000 + i)}`
+      });
+    }
+
+    const tbody = document.querySelector('#studentsTable tbody');
+
+    function renderRows(data){
+      tbody.innerHTML='';
+      data.forEach((r,idx)=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td data-label="#">${idx+1}</td>
+          <td data-label="รหัสนักศึกษา"><input value="${r.studentId}"/></td>
+          <td data-label="ชื่อ - นามสกุล"><input value="${r.name}" style="width:220px"/></td>
+          <td data-label="อายุ"><input value="${r.age}" style="width:60px"/></td>
+          <td data-label="ชั้นปี"><input value="${r.year}" style="width:60px"/></td>
+          <td data-label="คณะ"><input value="${r.faculty}"/></td>
+          <td data-label="สาขา"><input value="${r.major}"/></td>
+          <td data-label="อีเมล"><input value="${r.email}"/></td>
+          <td data-label="เบอร์โทร"><input value="${r.phone}"/></td>
+          <td class="actions" data-label="การกระทำ">
+            <button class="small" data-action="save">บันทึก</button>
+            <button class="small ghost" data-action="delete">ลบ</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+
+        tr.querySelector('[data-action="save"]').addEventListener('click',()=>{
+          const inputs = tr.querySelectorAll('input');
+          const updated = {
+            studentId:inputs[0].value.trim(),
+            name:inputs[1].value.trim(),
+            age:parseInt(inputs[2].value)||'',
+            year:parseInt(inputs[3].value)||'',
+            faculty:inputs[4].value.trim(),
+            major:inputs[5].value.trim(),
+            email:inputs[6].value.trim(),
+            phone:inputs[7].value.trim(),
+          };
+          // update sample array by index
+          sample[idx] = Object.assign({}, sample[idx], updated);
+          alert('บันทึกข้อมูลแถวที่ ' + (idx+1) + ' เรียบร้อย');
+          renderRows(filtered());
+        });
+
+        tr.querySelector('[data-action="delete"]').addEventListener('click',()=>{
+          if(confirm('ต้องการลบแถวที่ '+(idx+1)+' หรือไม่?')){
+            sample.splice(idx,1);
+            renderRows(filtered());
+          }
+        });
+      });
+    }
+
+    function filtered(){
+      const q = document.getElementById('search').value.trim().toLowerCase();
+      if(!q) return sample;
+      return sample.filter(s=>{
+        return s.studentId.toLowerCase().includes(q) || s.name.toLowerCase().includes(q) || s.major.toLowerCase().includes(q) || s.faculty.toLowerCase().includes(q) || s.email.toLowerCase().includes(q)
+      });
+    }
+
+    document.getElementById('search').addEventListener('input',()=>renderRows(filtered()));
+
+    document.getElementById('add').addEventListener('click',()=>{
+      const next = sample.length+1;
+      const id = 'S' + String(next).padStart(3,'0');
+      sample.push({no:next,studentId:id,name:'ชื่อนักศึกษา '+next,age:'',year:'',faculty:'',major:'',email:'',phone:''});
+      renderRows(filtered());
+      // scroll to bottom
+      window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+    });
+
+    function toCSV(arr){
+      if(!arr.length) return '';
+      const keys = ['studentId','name','age','year','faculty','major','email','phone'];
+      const header = ['รหัสนักศึกษา','ชื่อ-นามสกุล','อายุ','ชั้นปี','คณะ','สาขา','อีเมล','เบอร์โทร'];
+      const lines = [header.join(',')];
+      arr.forEach(r=>{
+        const row = keys.map(k=>('"'+String(r[k] ?? '').replace(/"/g,'""')+'"'));
+        lines.push(row.join(','));
+      });
+      return lines.join('\n');
+    }
+
+    document.getElementById('exportCsv').addEventListener('click',()=>{
+      const csv = toCSV(sample);
+      const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'students.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('exportJson').addEventListener('click',()=>{
+      const data = JSON.stringify(sample,null,2);
+      const blob = new Blob([data],{type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='students.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // initialize
+    (function init(){
+      // copy sample into array used by script
+      // (the sample variable is already filled)
+      renderRows(sample);
+    })();
+  </script>
+</body>
+</html>
